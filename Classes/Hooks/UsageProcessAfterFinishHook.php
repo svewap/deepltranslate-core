@@ -13,6 +13,8 @@ use TYPO3\CMS\Core\Messaging\FlashMessageService;
 use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use WebVision\Deepltranslate\Core\Service\UsageService;
+use WebVision\Deepltranslate\Core\Usage;
+use WebVision\Deepltranslate\Core\UsageInterface;
 
 /**
  * This hook adds a FlashMessage, if the usage quota is reaching a critical level, so editors can take care
@@ -23,6 +25,7 @@ final class UsageProcessAfterFinishHook
 {
     public function __construct(
         private UsageService $usageService,
+        private UsageInterface $usage,
     ) {}
 
     public function processCmdmap_afterFinish(DataHandler $dataHandler): void
@@ -33,6 +36,12 @@ final class UsageProcessAfterFinishHook
 
         if (Environment::isCli() || Environment::getContext()->isTesting()) {
             return;
+        }
+
+        // A translation just consumed quota — drop the cached counter so the
+        // toolbar reflects the new state on the next BE request.
+        if ($this->usage instanceof Usage) {
+            $this->usage->invalidateCache();
         }
 
         $usage = $this->usageService->getCurrentUsage();

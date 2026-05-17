@@ -99,6 +99,13 @@ final class DeepLClientFactory implements DeepLClientFactoryInterface
     ): array {
         $options ??= [];
         $options[TranslatorOptions::HTTP_CLIENT] ??= $client;
+        // The DeepL SDK defaults to 5 retries with exponential backoff and a
+        // 10 s timeout per attempt. For interactive backend usage (e.g. the
+        // Usage toolbar widget) the worst case of ~31 s wait on a misconfigured
+        // API key blocks every BE page render. Cap to fail-fast values; callers
+        // who need the original behaviour can override via $options.
+        $options[TranslatorOptions::TIMEOUT]     ??= 3.0;
+        $options[TranslatorOptions::MAX_RETRIES] ??= 1;
         return $options;
     }
 }
